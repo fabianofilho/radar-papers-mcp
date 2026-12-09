@@ -10,6 +10,8 @@ from typing import Any
 
 import httpx
 
+from radar_papers_mcp.llm.fila_gpu import mensagem_llm_indisponivel
+
 logger = logging.getLogger(__name__)
 
 _JSON_NA_RESPOSTA = re.compile(r"\{.*\}", re.DOTALL)
@@ -82,6 +84,8 @@ class QwenClient:
                 if tentativa == self._max_tentativas:
                     break
                 await asyncio.sleep(2 ** (tentativa - 1))
+        if isinstance(ultimo, (httpx.ConnectError, httpx.ConnectTimeout)):
+            raise QwenIndisponivel(mensagem_llm_indisponivel()) from ultimo
         raise QwenIndisponivel(
             f"LLM local em {self._endpoint} falhou após {self._max_tentativas} tentativas: {ultimo}"
         ) from ultimo
