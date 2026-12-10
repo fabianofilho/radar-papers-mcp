@@ -9,6 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from radar_papers_mcp.llm.fila_gpu import mensagem_llm_indisponivel
 from radar_papers_mcp.llm.qwen_client import QwenClient, QwenIndisponivel
 from radar_papers_mcp.llm.resumir import AbstractAusente, ResumoPaper, resumir
 from radar_papers_mcp.store.db import BaseIndisponivel, conectar
@@ -287,7 +288,7 @@ async def resumir_paper(
             qwen_endpoint, qwen_model, timeout_segundos=timeout_segundos
         ) as cliente:
             if not await cliente.esta_vivo():
-                raise QwenIndisponivel("LLM local não respondeu")
+                raise QwenIndisponivel(mensagem_llm_indisponivel())
             resultado = await resumir(
                 cliente,
                 titulo=linha["titulo"],
@@ -308,7 +309,10 @@ async def resumir_paper(
             titulo=linha["titulo"],
             url=linha["url"],
             origem="indisponivel",
-            aviso=f"Não foi possível resumir: {erro}. O link original continua acessível.",
+            aviso=(
+                f"Não foi possível resumir: {str(erro).rstrip('.')}. "
+                "O link original continua acessível."
+            ),
         )
 
     try:
